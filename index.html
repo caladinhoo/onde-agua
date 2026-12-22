@@ -4,8 +4,8 @@
 <title>ONDE A ÁGUA NÃO CHEGA — Rua C, 3h33</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:#d8cfc0}
-#gl{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;font-family:Georgia,'Times New Roman',serif;color:#d8cfc0}
+#gl{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;
 background:
 radial-gradient(circle at 72% 9%,#e8e2cc 0 17px,#b9b294 18px 21px,rgba(200,195,160,.16) 22px 42px,transparent 64px),
 radial-gradient(1.5px 1.5px at 12% 18%,#cfd8e8,transparent),radial-gradient(1.5px 1.5px at 28% 8%,#aebbd2,transparent),
@@ -1985,12 +1985,12 @@ void main(){vec4 c=texture2D(tex,vUv);if(c.a<0.12)discard;
  float cone=smoothstep(0.80,0.985,dot(toF,camDir));
  float att=1.0/(1.0+0.045*dl+0.014*dl*dl);
  float hot=smoothstep(0.955,0.995,dot(toF,camDir));
- col+=c.rgb*vec3(1.0,0.86,0.62)*(cone*1.35+hot*1.0)*att*lampOn*lampPow*vSh;
- col+=vec3(1.0,0.80,0.52)*hot*att*0.08*lampOn*lampPow*step(vW.y,0.30); /* chao molhado reflete */
+ col+=c.rgb*vec3(1.0,0.86,0.62)*(cone*0.82+hot*0.42)*att*lampOn*lampPow*vSh;
+ col+=vec3(1.0,0.80,0.52)*hot*att*0.035*lampOn*lampPow*step(vW.y,0.30); /* chao molhado reflete */
  col+=c.rgb*vec3(0.45,0.52,0.68)*att*0.14*lampOn*vSh;
  for(int i=0;i<4;i++){vec3 lp=lamps[i].xyz;float li=lamps[i].w;
   float ld=distance(lp,vW);float la=li/(1.0+ld*ld*0.055);
-  col+=c.rgb*vec3(1.0,0.64,0.34)*la*(1.75+step(vW.y,0.30)*0.9)*vSh;} /* poco de luz no chao */
+  col+=c.rgb*vec3(1.0,0.64,0.34)*la*(1.05+step(vW.y,0.30)*0.45)*vSh;} /* poco de luz no chao */
  float fog=1.0-exp(-fogD*fogD*dist*dist);
  float hf=clamp(1.15-vW.y*0.16,0.35,1.15); /* neblina baixa: o chao some primeiro */
  fog=clamp(fog*hf+danger*0.10*(0.5+0.5*sin(time*2.3)),0.0,1.0);
@@ -1998,7 +1998,7 @@ void main(){vec4 c=texture2D(tex,vUv);if(c.a<0.12)discard;
  float lum=dot(col,vec3(0.333));
  col=mix(col,vec3(lum),clamp(dist/90.0,0.0,0.45)+danger*0.35); /* longe/perigo dessatura */
  col+=vec3(0.10,0.005,0.0)*danger*(0.5+0.5*sin(time*3.1)); /* pulso vermelho do Sem-Nome */
- col=vec3(1.0)-exp(-col*1.95); /* tonemap: sem estouro branco */
+ col=vec3(1.0)-exp(-col*1.55); /* tonemap: sem estouro branco */
  float lum2=dot(col,vec3(0.299,0.587,0.114));
  col=mix(vec3(lum2),col,1.22); /* saturacao: cor de parede/telha volta */
  col=col*col*(3.0-2.0*col)*0.35+col*0.65; /* contraste suave */
@@ -2198,7 +2198,10 @@ function tone(dest,f0,f1,dur,vol,type){
  o.connect(g);g.connect(dest);o.start();o.stop(t+dur+.05);
 }
 const SFX={
- step(vol){noiseBurst(master,.09,rr(300,520),vol||.10,'lowpass');},
+ step(vol){this._foot=!this._foot;const v=vol||.10; /* passo em camadas: cascalho + impacto grave, pes alternados */
+  noiseBurst(master,.13,this._foot?rr(700,1000):rr(520,780),v*.9,'bandpass');
+  noiseBurst(master,.09,rr(180,260),v*.8,'lowpass');
+  tone(master,this._foot?82:74,46,.09,v*.55,'sine');},
  stepBehind(){const a=G.yaw+Math.PI+rr(-.4,.4);
   const d=spatial(G.px-Math.sin(a)*4.5,0,G.pz-Math.cos(a)*4.5);
   noiseBurst(d,.11,340,.5,'lowpass');
@@ -2219,9 +2222,9 @@ const SFX={
   setTimeout(()=>tone(master,52,32,.13,vol*.7,'sine'),190);},
  sting(){silenceDrop(1.1,.08);tone(master,880,846,1.6,.10,'sawtooth');tone(master,932,890,1.6,.08,'sawtooth');
   noiseBurst(master,.5,2600,.10,'highpass');},
- pickup(){tone(master,520,780,.16,.12,'triangle');},
+ pickup(){tone(master,520,780,.16,.10,'triangle');tone(master,1040,1560,.12,.04,'sine');noiseBurst(master,.06,1600,.05,'highpass');},
  lampBuzz(x,z){const d=spatial(x,5,z);tone(d,120,120,.5,.05,'square');},
- bell(x,z){const d=spatial(x,7,z);tone(d,392,388,2.6,.34,'sine');tone(d,587,580,1.8,.16,'sine');
+ bell(x,z){const d=spatial(x,7,z);tone(d,392,388,2.6,.34,'sine');tone(d,587,580,1.8,.16,'sine');tone(d,1175,1160,1.1,.06,'sine');tone(d,1568,1540,.7,.03,'sine');noiseBurst(d,.08,2400,.08,'highpass');
   setTimeout(()=>tone(d,392,388,2.6,.26,'sine'),1500);},
  laugh(x,z){const d=spatial(x,1.1,z);
   for(let i=0;i<4;i++)setTimeout(()=>tone(d,rr(700,900),rr(500,620),.13,.14,'triangle'),i*170);},
@@ -2776,7 +2779,7 @@ addEventListener('keydown',e=>{
  else if(G.mode==='cut'&&e.code==='KeyE'){CUT.i++;cutShotStart();}
 });
 addEventListener('keyup',e=>G.keys[e.code]=false);
-function clearInputs(){G.keys={};G.joy.x=0;G.joy.y=0;G.joy.run=false;joyId=null;lookId=null;
+function clearInputs(){G.keys={};G.joy.x=0;G.joy.y=0;G.joy.run=false;if(typeof joyId!=='undefined'){joyId=null;lookId=null;lookLast=null;joyOrigin=null;}
  if(typeof knob!=='undefined')knob.style.transform='translate(0,0)';}
 addEventListener('blur',clearInputs);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInputs();
@@ -2792,30 +2795,47 @@ addEventListener('mousemove',e=>{
   G.yaw-=e.movementX*.0022;G.pitch=clamp(G.pitch-e.movementY*.0022,-1.15,1.15);
  }
 });
-/* toque: joystick + olhar arrastando */
-const joyEl=$('joy'),knob=$('joyKnob');let joyId=null,lookId=null,lookLast=null;
-joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(e.pointerId);joyMove(e);});
-joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
-function joyEnd(e){if(e.pointerId===joyId){joyId=null;G.joy.x=0;G.joy.y=0;
- knob.style.transform='translate(0,0)';}}
-joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
-function joyMove(e){const r=joyEl.getBoundingClientRect();
- let dx=(e.clientX-(r.left+r.width/2))/(r.width/2),dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
- const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+/* toque: joystick + olhar SIMULTANEOS (multitouch por pointerId no documento).
+   Causa do bug no POCO: canvas sem touch-action:none -> Chrome cancelava o
+   pointermove (gesto do navegador) e a camera nao virava enquanto andava. */
+const joyEl=$('joy'),knob=$('joyKnob');let joyId=null,lookId=null,lookLast=null,joyOrigin=null;
+function joySet(dx,dy){const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+ if(Math.hypot(dx,dy)<0.12){dx=0;dy=0;} /* zona morta */
  G.joy.x=dx;G.joy.y=dy;
  knob.style.transform='translate('+(dx*34)+'px,'+(dy*34)+'px)';}
-canvas.addEventListener('pointerdown',e=>{
- if(e.pointerType==='touch'&&G.mode==='play'){lookId=e.pointerId;lookLast={x:e.clientX,y:e.clientY};}
-});
-canvas.addEventListener('pointermove',e=>{
- if(e.pointerId===lookId&&lookLast){
-  G.yaw-=(e.clientX-lookLast.x)*.005;
-  G.pitch=clamp(G.pitch-(e.clientY-lookLast.y)*.005,-1.15,1.15);
+function joyMove(e){const o=joyOrigin||(()=>{const r=joyEl.getBoundingClientRect();
+  return{x:r.left+r.width/2,y:r.top+r.height/2};})();
+ joySet((e.clientX-o.x)/52,(e.clientY-o.y)/52);}
+function joyEnd(e){if(e.pointerId===joyId){joyId=null;joyOrigin=null;joySet(0,0);}}
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch'||G.mode!=='play')return;
+ if(e.target.closest&&e.target.closest('.tbtn,#pauseBtn,#cutSkip,.btn,.mbtn'))return;
+ e.preventDefault();
+ const joyRect=joyEl.getBoundingClientRect();
+ const onJoy=e.clientX>=joyRect.left-24&&e.clientX<=joyRect.right+24&&
+             e.clientY>=joyRect.top-24&&e.clientY<=joyRect.bottom+24;
+ if(joyId===null&&(onJoy||e.clientX<innerWidth*0.42)){
+  joyId=e.pointerId;
+  joyOrigin=onJoy?{x:joyRect.left+joyRect.width/2,y:joyRect.top+joyRect.height/2}
+                  :{x:e.clientX,y:e.clientY}; /* joystick flutuante onde o dedo pousa */
+  joyMove(e);
+ }else if(lookId===null){
+  lookId=e.pointerId;lookLast={x:e.clientX,y:e.clientY};
+ }
+},{passive:false});
+document.addEventListener('pointermove',e=>{
+ if(e.pointerId===joyId){e.preventDefault();joyMove(e);}
+ else if(e.pointerId===lookId&&lookLast){e.preventDefault();
+  G.yaw-=(e.clientX-lookLast.x)*.0046;
+  G.pitch=clamp(G.pitch-(e.clientY-lookLast.y)*.0046,-1.15,1.15);
   lookLast={x:e.clientX,y:e.clientY};}
-});
-canvas.addEventListener('pointerup',e=>{if(e.pointerId===lookId)lookId=null;});
+},{passive:false});
+function lookEnd(e){if(e.pointerId===lookId){lookId=null;lookLast=null;}joyEnd(e);}
+document.addEventListener('pointerup',lookEnd);
+document.addEventListener('pointercancel',lookEnd);
+document.addEventListener('touchmove',e=>{if(G.mode==='play')e.preventDefault();},{passive:false});
 function bindBtn(id,down,up){const el=$(id);
- el.addEventListener('pointerdown',e=>{e.preventDefault();down();});
+ el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();down();});
  if(up){el.addEventListener('pointerup',up);el.addEventListener('pointerleave',up);el.addEventListener('pointercancel',up);}}
 bindBtn('bAct',()=>tryInteract());
 bindBtn('bRun',()=>G.joy.run=true,()=>G.joy.run=false);
